@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ななちゃん専用カレンダー</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ベースフォントとモバイル向けタップ調整 */
+    body {
+      font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      background-color: #f1f5f9;
+      color: #1e293b;
+    }
+
+    /* チェック時のポップアニメーション */
+    @keyframes checkPop {
+      0% { transform: scale(0.85); }
+      50% { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+    .animate-check-pop {
+      animation: checkPop 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* モーダルのフェードイン */
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+    .animate-slide-up {
+      animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* スクロールバーを控えめに */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center items-start sm:py-6">
+
+  <!-- アプリメインコンテナ（スマホ幅に最適化） -->
+  <div class="w-full max-w-md bg-white sm:rounded-3xl sm:shadow-xl sm:border sm:border-slate-200/80 min-h-screen sm:min-h-0 flex flex-col overflow-hidden relative">
+
+    <!-- ヘッダー -->
+    <header class="bg-gradient-to-r from-teal-600 to-emerald-600 text-white px-5 pt-5 pb-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <!-- カプセルアイコン -->
+          <div class="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
+            <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/>
+              <path d="m8.5 8.5 7 7"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg font-bold tracking-tight leading-tight">ななちゃん専用カレンダー</h1>
+            <p class="text-[11px] text-teal-100 font-medium">毎日の服薬をかんたん記録</p>
+          </div>
+        </div>
+
+        <!-- 設定ボタン -->
+        <button id="openSettingsBtn" type="button" aria-label="設定を開く" class="p-2.5 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 transition-all">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- 統計サマリー（今月の達成率 & 連続達成日数） -->
+      <div class="grid grid-cols-2 gap-2.5 mt-4">
+        <div class="bg-white/15 backdrop-blur-sm rounded-2xl px-3.5 py-2.5 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] text-teal-100 font-medium">今月の達成率</p>
+            <p class="text-xl font-bold leading-tight mt-0.5"><span id="monthlyRate">0</span><span class="text-xs font-medium ml-0.5">%</span></p>
+          </div>
+          <div class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
+            <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+              <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+          </div>
+        </div>
+        <div class="bg-white/15 backdrop-blur-sm rounded-2xl px-3.5 py-2.5 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] text-teal-100 font-medium">連続達成</p>
+            <p class="text-xl font-bold leading-tight mt-0.5"><span id="streakCount">0</span><span class="text-xs font-medium ml-0.5">日</span></p>
+          </div>
+          <div class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
+            <svg class="w-4 h-4 text-amber-200" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2c.5 3.5-2 5.5-2 8.5 0 1.4 1.1 2.5 2.5 2.5S15 11.9 15 10.5c0-.6-.2-1.2-.5-1.7 2.2 1.3 3.5 3.6 3.5 6.2 0 3.9-3.1 7-7 7s-7-3.1-7-7c0-3.2 2-6.1 5-7.4-.2 1-.1 2 .5 2.8-.3-2.5.8-5.4 2.5-8.4z"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- カレンダーセクション -->
+    <section class="px-4 pt-4 pb-3 bg-white border-b border-slate-100">
+      <!-- 月切り替えナビゲーション -->
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-1">
+          <button id="prevMonthBtn" type="button" aria-label="前月" class="p-2 rounded-xl text-slate-600 hover:bg-slate-100 active:scale-95 transition">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"/>
+            </svg>
+          </button>
+          <h2 id="calendarTitle" class="text-base font-bold text-slate-800 px-1 min-w-[110px] text-center">2026年 12月</h2>
+          <button id="nextMonthBtn" type="button" aria-label="次月" class="p-2 rounded-xl text-slate-600 hover:bg-slate-100 active:scale-95 transition">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </button>
+        </div>
+
+        <button id="todayBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 active:scale-95 transition">
+          今日に戻る
+        </button>
+      </div>
+
+      <!-- 曜日ヘッダー -->
+      <div class="grid grid-cols-7 text-center text-xs font-semibold mb-1.5">
+        <div class="text-rose-500 py-1">日</div>
+        <div class="text-slate-500 py-1">月</div>
+        <div class="text-slate-500 py-1">火</div>
+        <div class="text-slate-500 py-1">水</div>
+        <div class="text-slate-500 py-1">木</div>
+        <div class="text-slate-500 py-1">金</div>
+        <div class="text-sky-500 py-1">土</div>
+      </div>
+
+      <!-- 日付グリッド -->
+      <div id="calendarGrid" class="grid grid-cols-7 gap-1">
+        <!-- JSで動的生成 -->
+      </div>
+
+      <!-- 凡例 -->
+      <div class="flex items-center justify-end gap-3.5 mt-3 pt-2 border-t border-slate-100 text-[11px] text-slate-500">
+        <div class="flex items-center gap-1">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
+          <span>完了</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
+          <span>一部</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <span class="w-2.5 h-2.5 rounded-full border-2 border-teal-500 inline-block"></span>
+          <span>今日</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 服薬チェックパネル（選択した日の記録） -->
+    <main class="flex-1 bg-slate-50/70 px-4 py-4 space-y-4">
+      <!-- 選択日ヘッダー & すべてチェックボタン -->
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <h3 id="selectedDateLabel" class="text-base font-bold text-slate-800">12月18日 (金)</h3>
+            <span id="selectedDateBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 text-teal-700">今日</span>
+          </div>
+          <p id="selectedDateStatus" class="text-xs text-slate-500 mt-0.5">0 / 3 完了</p>
+        </div>
+
+        <button id="checkAllBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-teal-600 text-white shadow-sm hover:bg-teal-700 active:scale-95 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+          <span id="checkAllBtnText">すべてチェック</span>
+        </button>
+      </div>
+
+      <!-- 服薬項目リスト -->
+      <div id="doseList" class="space-y-2.5">
+        <!-- JSで動的生成 -->
+      </div>
+
+      <!-- メモ入力エリア -->
+      <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm">
+        <div class="flex items-center justify-between mb-1.5">
+          <label for="dayNoteInput" class="text-xs font-bold text-slate-600 flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-teal-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"/>
+              <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+            </svg>
+            今日のメモ（体調・気づきなど）
+          </label>
+          <span id="noteSavedIndicator" class="text-[11px] font-medium text-emerald-600 opacity-0 transition-opacity duration-300">保存しました</span>
+        </div>
+        <textarea id="dayNoteInput" rows="2" placeholder="例：少し眠気あり、食後に服用できた など" class="w-full text-sm text-slate-700 placeholder-slate-400 bg-slate-50 rounded-xl p-2.5 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 resize-none transition"></textarea>
+      </div>
+    </main>
+
+    <!-- トースト通知 -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-all duration-300 z-50 whitespace-nowrap">
+      通知メッセージ
+    </div>
+  </div>
+
+  <!-- 設定モーダル -->
+  <div id="settingsModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[88vh] flex flex-col overflow-hidden animate-slide-up">
+      <!-- モーダルヘッダー -->
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+          <svg class="w-5 h-5 text-teal-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+          おくすり・設定
+        </h2>
+        <button id="closeSettingsBtn" type="button" aria-label="閉じる" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- モーダル本文 -->
+      <div class="p-5 overflow-y-auto space-y-6">
+        <!-- 服薬タイミング・項目管理 -->
+        <div>
+          <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2.5">服薬タイミング・項目</h3>
+          <div id="settingsItemsList" class="space-y-2 mb-3">
+            <!-- JSで動的生成 -->
+          </div>
+
+          <!-- 新規項目追加フォーム -->
+          <div class="flex gap-2">
+            <input id="newItemInput" type="text" maxlength="20" placeholder="例：寝る前、ビタミン剤" class="flex-1 text-sm bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500">
+            <button id="addItemBtn" type="button" class="px-4 py-2.5 rounded-xl bg-teal-600 text-white text-sm font-bold hover:bg-teal-700 active:scale-95 transition whitespace-nowrap">
+              追加
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1.5">※項目名はタップして直接変更できます（最低1項目必要です）</p>
+        </div>
+
+        <!-- データ管理 -->
+        <div class="pt-4 border-t border-slate-100">
+          <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2.5">データ管理</h3>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="exportBtn" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold active:scale-95 transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              エクスポート
+            </button>
+            <label class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold active:scale-95 transition cursor-pointer">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+              インポート
+              <input id="importFileInput" type="file" accept=".json,application/json" class="hidden">
+            </label>
+          </div>
+
+          <!-- 全データリセット（誤操作防止の2段階確認） -->
+          <div class="mt-4">
+            <button id="resetTriggerBtn" type="button" class="w-full py-2.5 px-3 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold transition">
+              すべてのデータをリセット
+            </button>
+            <div id="resetConfirmBox" class="hidden mt-2 p-3 rounded-xl bg-rose-50 border border-rose-200 space-y-2.5">
+              <p class="text-xs text-rose-700 font-medium">これまでの服薬履歴とメモがすべて削除されます。本当によろしいですか？</p>
+              <div class="flex gap-2">
+                <button id="cancelResetBtn" type="button" class="flex-1 py-2 rounded-lg bg-white border border-slate-200 text-slate-600 text-xs font-bold">キャンセル</button>
+                <button id="confirmResetBtn" type="button" class="flex-1 py-2 rounded-lg bg-rose-600 text-white text-xs font-bold hover:bg-rose-700">削除する</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ななちゃん専用カレンダー メインスクリプト
+     * すべてのデータは localStorage に自動保存されます。
+     */
+    (function () {
+      const STORAGE_KEY = 'okusuri_calendar_data_v1';
+
+      // デフォルトの初期データ
+      const DEFAULT_DATA = {
+        items: [
+          { id: 'morning', name: '朝' },
+          { id: 'noon', name: '昼' },
+          { id: 'evening', name: '夜' }
+        ],
+        // records: { "YYYY-MM-DD": { checks: { [itemId]: "HH:MM" }, note: "" } }
+        records: {}
+      };
+
+      // アプリケーション状態
+      let appData = loadData();
+      const today = new Date();
+      let currentYear = today.getFullYear();
+      let currentMonth = today.getMonth(); // 0-11
+      let selectedDateKey = formatDateKey(today);
+      let noteSaveTimer = null;
+      let toastTimer = null;
+
+      // DOM要素の取得
+      const calendarTitleEl = document.getElementById('calendarTitle');
+      const calendarGridEl = document.getElementById('calendarGrid');
+      const monthlyRateEl = document.getElementById('monthlyRate');
+      const streakCountEl = document.getElementById('streakCount');
+      const selectedDateLabelEl = document.getElementById('selectedDateLabel');
+      const selectedDateBadgeEl = document.getElementById('selectedDateBadge');
+      const selectedDateStatusEl = document.getElementById('selectedDateStatus');
+      const doseListEl = document.getElementById('doseList');
+      const checkAllBtn = document.getElementById('checkAllBtn');
+      const checkAllBtnText = document.getElementById('checkAllBtnText');
+      const dayNoteInput = document.getElementById('dayNoteInput');
+      const noteSavedIndicator = document.getElementById('noteSavedIndicator');
+      const toastEl = document.getElementById('toast');
+
+      // 設定モーダル関連DOM
+      const settingsModal = document.getElementById('settingsModal');
+      const openSettingsBtn = document.getElementById('openSettingsBtn');
+      const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+      const settingsItemsList = document.getElementById('settingsItemsList');
+      const newItemInput = document.getElementById('newItemInput');
+      const addItemBtn = document.getElementById('addItemBtn');
+      const exportBtn = document.getElementById('exportBtn');
+      const importFileInput = document.getElementById('importFileInput');
+      const resetTriggerBtn = document.getElementById('resetTriggerBtn');
+      const resetConfirmBox = document.getElementById('resetConfirmBox');
+      const cancelResetBtn = document.getElementById('cancelResetBtn');
+      const confirmResetBtn = document.getElementById('confirmResetBtn');
+
+      // ==========================================
+      // ユーティリティ関数
+      // ==========================================
+
+      /** Dateオブジェクトを "YYYY-MM-DD" 形式に変換 */
+      function formatDateKey(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      /** "YYYY-MM-DD" を Dateオブジェクトに変換 */
+      function parseDateKey(key) {
+        const [y, m, d] = key.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      /** 現在時刻を "HH:MM" 形式で取得 */
+      function getCurrentTimeStr() {
+        const now = new Date();
+        return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      }
+
+      /** localStorageからデータを読み込み */
+      function loadData() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredClone(DEFAULT_DATA);
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.items) || parsed.items.length === 0) {
+            return structuredClone(DEFAULT_DATA);
+          }
+          if (!parsed.records || typeof parsed.records !== 'object') {
+            parsed.records = {};
+          }
+          return parsed;
+        } catch (e) {
+          console.error('データ読み込みエラー:', e);
+          return structuredClone(DEFAULT_DATA);
+        }
+      }
+
+      /** localStorageへデータを保存 */
+      function saveData() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+        } catch (e) {
+          console.error('データ保存エラー:', e);
+          showToast('データの保存に失敗しました');
+        }
+      }
+
+      /** トースト通知を表示 */
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.remove('opacity-0', 'translate-y-2');
+        toastEl.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('opacity-100', 'translate-y-0');
+          toastEl.classList.add('opacity-0', 'translate-y-2');
+        }, 2200);
+      }
+
+      /** 指定日のレコードを取得（なければ空オブジェクトを返す） */
+      function getDayRecord(dateKey) {
+        return appData.records[dateKey] || { checks: {}, note: '' };
+      }
+
+      /** 指定日の達成状況を取得 */
+      function getDayProgress(dateKey) {
+        const total = appData.items.length;
+        const record = getDayRecord(dateKey);
+        let done = 0;
+        for (const item of appData.items) {
+          if (record.checks && record.checks[item.id]) {
+            done++;
+          }
+        }
+        return { done, total, isComplete: total > 0 && done === total, isPartial: done > 0 && done < total };
+      }
+
+      // ==========================================
+      // 統計計算（今月の達成率 & 連続達成日数）
+      // ==========================================
+
+      function updateStats() {
+        const todayKey = formatDateKey(new Date());
+        const now = new Date();
+        const isCurrentMonth = currentYear === now.getFullYear() && currentMonth === now.getMonth();
+        const isFutureMonth = currentYear > now.getFullYear() || (currentYear === now.getFullYear() && currentMonth > now.getMonth());
+
+        const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+        let targetDays = daysInMonth;
+        if (isCurrentMonth) {
+          targetDays = now.getDate();
+        } else if (isFutureMonth) {
+          targetDays = 0;
+        }
+
+        // 今月の達成率（対象日数の全スロットに対する完了割合）
+        let totalSlots = targetDays * appData.items.length;
+        let completedSlots = 0;
+        if (targetDays > 0) {
+          for (let d = 1; d <= targetDays; d++) {
+            const key = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            completedSlots += getDayProgress(key).done;
+          }
+        }
+        const rate = totalSlots > 0 ? Math.round((completedSlots / totalSlots) * 100) : 0;
+        monthlyRateEl.textContent = rate;
+
+        // 連続達成日数（ストリーク）：今日完了していれば今日から、未完了なら昨日から遡る
+        let streak = 0;
+        const checkDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        if (!getDayProgress(todayKey).isComplete) {
+          checkDate.setDate(checkDate.getDate() - 1);
+        }
+        while (true) {
+          const key = formatDateKey(checkDate);
+          if (getDayProgress(key).isComplete) {
+            streak++;
+            checkDate.setDate(checkDate.getDate() - 1);
+          } else {
+            break;
+          }
+          // 安全のため最大3650日で打ち切り
+          if (streak >= 3650) break;
+        }
+        streakCountEl.textContent = streak;
+      }
+
+      // ==========================================
+      // カレンダー描画
+      // ==========================================
+
+      function renderCalendar() {
+        calendarTitleEl.textContent = `${currentYear}年 ${currentMonth + 1}月`;
+        calendarGridEl.innerHTML = '';
+
+        const firstDayOfWeek = new Date(currentYear, currentMonth, 1).getDay();
+        const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+        const todayKey = formatDateKey(new Date());
+
+        // 月初の空白セル
+        for (let i = 0; i < firstDayOfWeek; i++) {
+          const emptyCell = document.createElement('div');
+          emptyCell.className = 'h-12';
+          calendarGridEl.appendChild(emptyCell);
+        }
+
+        // 各日付セル
+        for (let day = 1; day <= daysInMonth; day++) {
+          const dateObj = new Date(currentYear, currentMonth, day);
+          const dateKey = formatDateKey(dateObj);
+          const dayOfWeek = dateObj.getDay();
+          const isToday = dateKey === todayKey;
+          const isSelected = dateKey === selectedDateKey;
+          const progress = getDayProgress(dateKey);
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.date = dateKey;
+
+          // セルのスタイル組み立て
+          let cellClasses = 'h-12 rounded-2xl flex flex-col items-center justify-center relative transition-all active:scale-95 ';
+          if (isSelected) {
+            cellClasses += 'bg-teal-600 text-white shadow-md shadow-teal-600/20 ';
+          } else if (isToday) {
+            cellClasses += 'bg-teal-50/80 ring-2 ring-teal-500 text-teal-800 ';
+          } else {
+            cellClasses += 'hover:bg-slate-100 ';
+            if (dayOfWeek === 0) cellClasses += 'text-rose-500 ';
+            else if (dayOfWeek === 6) cellClasses += 'text-sky-500 ';
+            else cellClasses += 'text-slate-700 ';
+          }
+          btn.className = cellClasses;
+
+          // 日付数字
+          const numSpan = document.createElement('span');
+          numSpan.className = 'text-sm font-semibold leading-none';
+          numSpan.textContent = day;
+          btn.appendChild(numSpan);
+
+          // 達成状況インジケーター
+          const indicator = document.createElement('div');
+          indicator.className = 'mt-1 h-3.5 flex items-center justify-center';
+
+          if (progress.isComplete) {
+            // すべて服用済み：緑のチェックマークバッジ
+            indicator.innerHTML = isSelected
+              ? `<span class="w-3.5 h-3.5 rounded-full bg-white text-teal-600 flex items-center justify-center">
+                   <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                 </span>`
+              : `<span class="w-3.5 h-3.5 rounded-full bg-emerald-500 text-white flex items-center justify-center">
+                   <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                 </span>`;
+          } else if (progress.isPartial) {
+            // 一部服用済み：オレンジの分数表示
+            indicator.innerHTML = `<span class="text-[9px] font-bold px-1 rounded-full leading-tight ${
+              isSelected ? 'bg-amber-300 text-amber-950' : 'bg-amber-100 text-amber-700'
+            }">${progress.done}/${progress.total}</span>`;
+          }
+          btn.appendChild(indicator);
+
+          btn.addEventListener('click', () => {
+            selectedDateKey = dateKey;
+            renderCalendar();
+            renderDayPanel();
+          });
+
+          calendarGridEl.appendChild(btn);
+        }
+      }
+
+      // ==========================================
+      // 選択日の服薬チェックパネル描画
+      // ==========================================
+
+      function renderDayPanel() {
+        const dateObj = parseDateKey(selectedDateKey);
+        const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
+        const todayKey = formatDateKey(new Date());
+
+        selectedDateLabelEl.textContent = `${dateObj.getMonth() + 1}月${dateObj.getDate()}日 (${weekdays[dateObj.getDay()]})`;
+        if (selectedDateKey === todayKey) {
+          selectedDateBadgeEl.classList.remove('hidden');
+        } else {
+          selectedDateBadgeEl.classList.add('hidden');
+        }
+
+        const progress = getDayProgress(selectedDateKey);
+        selectedDateStatusEl.textContent = progress.isComplete
+          ? `すべて完了しました！（${progress.done} / ${progress.total}）`
+          : `${progress.done} / ${progress.total} 完了`;
+
+        // すべてチェックボタンの状態更新
+        if (progress.isComplete) {
+          checkAllBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-200 text-slate-600 hover:bg-slate-300 active:scale-95 transition flex items-center gap-1.5';
+          checkAllBtnText.textContent = 'すべて解除';
+        } else {
+          checkAllBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-teal-600 text-white shadow-sm hover:bg-teal-700 active:scale-95 transition flex items-center gap-1.5';
+          checkAllBtnText.textContent = 'すべてチェック';
+        }
+
+        // 服薬項目カードを描画
+        const record = getDayRecord(selectedDateKey);
+        doseListEl.innerHTML = '';
+
+        appData.items.forEach((item) => {
+          const checkedTime = record.checks ? record.checks[item.id] : null;
+          const isChecked = Boolean(checkedTime);
+
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = `w-full p-4 rounded-2xl border-2 flex items-center justify-between transition-all active:scale-[0.98] text-left ${
+            isChecked
+              ? 'bg-emerald-50/80 border-emerald-400 shadow-xs'
+              : 'bg-white border-slate-200/80 hover:border-teal-300 shadow-xs'
+          }`;
+
+          card.innerHTML = `
+            <div class="flex items-center gap-3.5">
+              <div class="w-7 h-7 rounded-full flex items-center justify-center transition-all ${
+                isChecked
+                  ? 'bg-emerald-500 text-white animate-check-pop'
+                  : 'border-2 border-slate-300 bg-slate-50'
+              }">
+                ${isChecked ? '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+              </div>
+              <div>
+                <p class="text-base font-bold ${isChecked ? 'text-emerald-900' : 'text-slate-800'}">${escapeHtml(item.name)}</p>
+                <p class="text-xs mt-0.5 ${isChecked ? 'text-emerald-700 font-medium' : 'text-slate-400'}">
+                  ${isChecked ? `服用済み ・ ${checkedTime}` : 'タップして記録'}
+                </p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-xs font-bold ${
+              isChecked ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-400'
+            }">
+              ${isChecked ? '完了' : '未'}
+            </span>
+          `;
+
+          card.addEventListener('click', () => toggleDose(item.id));
+          doseListEl.appendChild(card);
+        });
+
+        // メモ欄を更新
+        dayNoteInput.value = record.note || '';
+      }
+
+      /** HTMLエスケープ */
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // ==========================================
+      // 服薬チェック操作
+      // ==========================================
+
+      function ensureDayRecord(dateKey) {
+        if (!appData.records[dateKey]) {
+          appData.records[dateKey] = { checks: {}, note: '' };
+        }
+        if (!appData.records[dateKey].checks) {
+          appData.records[dateKey].checks = {};
+        }
+        return appData.records[dateKey];
+      }
+
+      function toggleDose(itemId) {
+        const record = ensureDayRecord(selectedDateKey);
+        if (record.checks[itemId]) {
+          delete record.checks[itemId];
+        } else {
+          record.checks[itemId] = getCurrentTimeStr();
+        }
+        saveData();
+        renderCalendar();
+        renderDayPanel();
+        updateStats();
+      }
+
+      function toggleAllDoses() {
+        const progress = getDayProgress(selectedDateKey);
+        const record = ensureDayRecord(selectedDateKey);
+        const nowTime = getCurrentTimeStr();
+
+        if (progress.isComplete) {
+          // すべて解除
+          appData.items.forEach((item) => {
+            delete record.checks[item.id];
+          });
+          showToast('チェックをすべて解除しました');
+        } else {
+          // 未チェック項目を一括完了
+          appData.items.forEach((item) => {
+            if (!record.checks[item.id]) {
+              record.checks[item.id] = nowTime;
+            }
+          });
+          showToast('すべて服用済みにしました！');
+        }
+        saveData();
+        renderCalendar();
+        renderDayPanel();
+        updateStats();
+      }
+
+      // ==========================================
+      // 設定モーダル関連
+      // ==========================================
+
+      function renderSettingsItems() {
+        settingsItemsList.innerHTML = '';
+        appData.items.forEach((item, index) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200/80';
+
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.value = item.name;
+          input.maxLength = 20;
+          input.className = 'flex-1 bg-transparent text-sm font-semibold text-slate-700 px-2 py-1 focus:outline-none focus:bg-white focus:rounded-lg focus:ring-2 focus:ring-teal-500/30';
+          input.addEventListener('change', (e) => {
+            const val = e.target.value.trim();
+            if (val) {
+              appData.items[index].name = val;
+              saveData();
+              renderDayPanel();
+              showToast('項目名を変更しました');
+            } else {
+              e.target.value = item.name;
+            }
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.ariaLabel = `${item.name}を削除`;
+          delBtn.disabled = appData.items.length <= 1;
+          delBtn.className = `p-2 rounded-lg transition ${
+            appData.items.length <= 1
+              ? 'text-slate-300 cursor-not-allowed'
+              : 'text-slate-400 hover:text-rose-500 hover:bg-rose-50'
+          }`;
+          delBtn.innerHTML = `
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+            </svg>
+          `;
+          delBtn.addEventListener('click', () => {
+            if (appData.items.length <= 1) return;
+            appData.items.splice(index, 1);
+            saveData();
+            renderSettingsItems();
+            renderCalendar();
+            renderDayPanel();
+            updateStats();
+            showToast('項目を削除しました');
+          });
+
+          row.appendChild(input);
+          row.appendChild(delBtn);
+          settingsItemsList.appendChild(row);
+        });
+      }
+
+      function openSettings() {
+        renderSettingsItems();
+        resetConfirmBox.classList.add('hidden');
+        settingsModal.classList.remove('hidden');
+        settingsModal.classList.add('flex');
+      }
+
+      function closeSettings() {
+        settingsModal.classList.add('hidden');
+        settingsModal.classList.remove('flex');
+      }
+
+      // ==========================================
+      // イベントリスナー登録
+      // ==========================================
+
+      document.getElementById('prevMonthBtn').addEventListener('click', () => {
+        currentMonth--;
+        if (currentMonth < 0) {
+          currentMonth = 11;
+          currentYear--;
+        }
+        renderCalendar();
+        updateStats();
+      });
+
+      document.getElementById('nextMonthBtn').addEventListener('click', () => {
+        currentMonth++;
+        if (currentMonth > 11) {
+          currentMonth = 0;
+          currentYear++;
+        }
+        renderCalendar();
+        updateStats();
+      });
+
+      document.getElementById('todayBtn').addEventListener('click', () => {
+        const now = new Date();
+        currentYear = now.getFullYear();
+        currentMonth = now.getMonth();
+        selectedDateKey = formatDateKey(now);
+        renderCalendar();
+        renderDayPanel();
+        updateStats();
+      });
+
+      checkAllBtn.addEventListener('click', toggleAllDoses);
+
+      // メモの自動保存
+      dayNoteInput.addEventListener('input', () => {
+        clearTimeout(noteSaveTimer);
+        noteSaveTimer = setTimeout(() => {
+          const record = ensureDayRecord(selectedDateKey);
+          record.note = dayNoteInput.value;
+          saveData();
+          noteSavedIndicator.classList.remove('opacity-0');
+          setTimeout(() => {
+            noteSavedIndicator.classList.add('opacity-0');
+          }, 1500);
+        }, 400);
+      });
+
+      // 設定モーダル開閉
+      openSettingsBtn.addEventListener('click', openSettings);
+      closeSettingsBtn.addEventListener('click', closeSettings);
+      settingsModal.addEventListener('click', (e) => {
+        if (e.target === settingsModal) closeSettings();
+      });
+
+      // 新規項目追加
+      function handleAddItem() {
+        const name = newItemInput.value.trim();
+        if (!name) return;
+        const id = 'item_' + Date.now();
+        appData.items.push({ id, name });
+        newItemInput.value = '';
+        saveData();
+        renderSettingsItems();
+        renderCalendar();
+        renderDayPanel();
+        updateStats();
+        showToast(`「${name}」を追加しました`);
+      }
+      addItemBtn.addEventListener('click', handleAddItem);
+      newItemInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') handleAddItem();
+      });
+
+      // エクスポート（JSONダウンロード）
+      exportBtn.addEventListener('click', () => {
+        try {
+          const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `okusuri_backup_${formatDateKey(new Date())}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('データをエクスポートしました');
+        } catch (e) {
+          showToast('エクスポートに失敗しました');
+        }
+      });
+
+      // インポート（JSON読み込み）
+      importFileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          try {
+            const imported = JSON.parse(event.target.result);
+            if (!imported || !Array.isArray(imported.items) || imported.items.length === 0 || typeof imported.records !== 'object') {
+              throw new Error('Invalid format');
+            }
+            appData = imported;
+            saveData();
+            renderSettingsItems();
+            renderCalendar();
+            renderDayPanel();
+            updateStats();
+            showToast('データをインポートしました');
+          } catch (err) {
+            showToast('ファイルの形式が正しくありません');
+          }
+          importFileInput.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      // 全データリセット
+      resetTriggerBtn.addEventListener('click', () => {
+        resetConfirmBox.classList.toggle('hidden');
+      });
+      cancelResetBtn.addEventListener('click', () => {
+        resetConfirmBox.classList.add('hidden');
+      });
+      confirmResetBtn.addEventListener('click', () => {
+        appData = structuredClone(DEFAULT_DATA);
+        saveData();
+        resetConfirmBox.classList.add('hidden');
+        renderSettingsItems();
+        renderCalendar();
+        renderDayPanel();
+        updateStats();
+        closeSettings();
+        showToast('すべてのデータをリセットしました');
+      });
+
+      // ==========================================
+      // 初期描画
+      // ==========================================
+      renderCalendar();
+      renderDayPanel();
+      updateStats();
+    })();
+  </script>
+</body>
+</html>
